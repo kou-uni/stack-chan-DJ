@@ -45,3 +45,20 @@ def test_uni2の宛先を決め打ちしない():
     src = (Path(__file__).resolve().parents[1] / "scripts" / "qwen_bridge.py").read_text()
     assert ".local" not in src
     assert not re.search(r"\b(?:10|169\.254|192\.168)\.\d+\.\d+", src)
+
+
+def test_声は大きく_でも割れない():
+    # 2026-12-09 本人「音量ってこれ以上大きくならない？」。実機の音量は既に最大（100）。
+    # Anna の生の声は平均 -26dB（VOICEVOX は -25dB）。データの側で持ち上げ、頭は抑える
+    import subprocess
+    import numpy as np
+    from qwen_bridge import AFILTER
+    sr = 24000
+    t = np.arange(sr * 2) / sr
+    pcm = (0.07 * np.sin(2 * np.pi * 220 * t) * 32767).astype("<i2").tobytes()  # 平均 -26dB 前後
+    out = subprocess.run(["/opt/homebrew/bin/ffmpeg", "-loglevel", "error", "-f", "s16le", "-ar", str(sr), "-ac", "1",
+                          "-i", "-", "-af", AFILTER, "-f", "s16le", "-"], input=pcm, capture_output=True, check=True).stdout
+    y = np.frombuffer(out, dtype="<i2").astype(np.float32) / 32768
+    mean_db = 20 * np.log10(np.sqrt((y ** 2).mean()))
+    assert mean_db > -18          # 8dB 以上大きい
+    assert np.abs(y).max() < 0.99  # 割れない

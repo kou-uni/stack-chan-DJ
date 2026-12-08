@@ -17,6 +17,9 @@ uni2 が居なければ失敗を返す。gateway の呼び手が VOICEVOX で言
 import base64, json, os, subprocess, sys, tempfile, threading, time, urllib.parse, urllib.request, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+# 実機の音量は既に最大（100）。声のデータを持ち上げ、頭は抑えて割れないようにする（2026-12-09 本人「これ以上大きくならない？」）
+GAIN_DB = float(os.getenv("QWEN_GAIN_DB", "10"))
+AFILTER = f"volume={GAIN_DB}dB,alimiter=limit=0.9:level=disabled"
 TTS_PORT = 8806            # uni2 の tts_emotion（scripts/tts_emotion.py の写し）
 _chosen = os.getenv("QWEN_TTS_URL")
 PORT = int(sys.argv[sys.argv.index("--port") + 1]) if "--port" in sys.argv else 8809
@@ -91,7 +94,7 @@ def synth(text):
         raise RuntimeError("Qwen returned no audio")
     out = os.path.join(STORE, uuid.uuid4().hex + ".mp3")
     subprocess.run(["/opt/homebrew/bin/ffmpeg", "-loglevel", "error", "-f", "s16le", "-ar", str(sr), "-ac", "1",
-                    "-i", "-", "-b:a", "96k", out], input=bytes(pcm), check=True)
+                    "-i", "-", "-af", AFILTER, "-b:a", "96k", out], input=bytes(pcm), check=True)
     return os.path.basename(out)
 
 
