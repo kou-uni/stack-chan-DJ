@@ -81,7 +81,7 @@ if echo "$ST" | grep -q "○ 実機"; then ok "実機が gateway に繋がって
 else
   ng "実機が gateway に来ていない"
   LAST=$(grep -E "ESP32 ready|disconnected" ~/Library/Logs/stackchan/com.uni.stackchan.gateway.log 2>/dev/null | tail -1 | cut -c1-19)
-  [ -n "$LAST" ] && hint "最後の記録: $LAST（この後に Mac で何をしたか）"
+  [ -n "$LAST" ] && hint "最後の記録: ${LAST}（この後に Mac で何をしたか）"
   hint "★次は実機の言い分を聞く:  ./scripts/rescue.sh --serial （上の箱の USB-C をデータ線で）"
 fi
 # 5. この Mac の IP と、実機の向き先
